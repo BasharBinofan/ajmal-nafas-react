@@ -259,6 +259,7 @@ export type DataContextType = {
   loadAdminInbox: () => Promise<void>;
   loadUsersAndLogs: () => Promise<void>;
   updateUserRole: (userId: string, role: UserRole) => Promise<void>;
+  addEmployee: (email: string, fullName: string, role: Exclude<UserRole, "customer">) => Promise<void>;
   exportBackup: () => BackupPayload;
   importBackup: (payload: BackupPayload) => Promise<void>;
   resetDemoData: () => void;
@@ -1185,6 +1186,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await recordLog("تغيير صلاحية مستخدم", { userId, role });
   };
 
+  const addEmployee = async (
+    email: string,
+    fullName: string,
+    role: Exclude<UserRole, "customer">
+  ) => {
+    if (!supabase) throw new Error("Employee management requires Supabase.");
+    const { data, error } = await supabase.functions.invoke("create-employee", {
+      body: { email: email.trim(), fullName: fullName.trim(), role },
+    });
+    if (error) throw new Error("تعذر إضافة الموظف.");
+    if (data?.error) throw new Error(String(data.error));
+    await loadUsersAndLogs();
+    await recordLog("إضافة موظف", { email: email.trim(), role });
+  };
+
   const exportBackup = (): BackupPayload => ({
     version: 2,
     exportedAt: new Date().toISOString(),
@@ -1303,6 +1319,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         loadAdminInbox,
         loadUsersAndLogs,
         updateUserRole,
+        addEmployee,
         exportBackup,
         importBackup,
         resetDemoData,

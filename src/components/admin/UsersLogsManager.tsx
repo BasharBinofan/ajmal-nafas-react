@@ -1,14 +1,35 @@
-import { useEffect } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useData } from "../../lib/data";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { UserRole } from "../../lib/types";
 
 export default function UsersLogsManager() {
-  const { isSupabase, isAdmin, profiles, logs, loadUsersAndLogs, updateUserRole } = useData();
+  const { isSupabase, isAdmin, profiles, logs, loadUsersAndLogs, updateUserRole, addEmployee } = useData();
   const { notify } = useStore();
   const { lang } = useI18n();
   const isEn = lang === "en";
+  const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [role, setRole] = useState<Exclude<UserRole, "customer">>("support");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleAddEmployee = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await addEmployee(email, fullName, role);
+      setEmail("");
+      setFullName("");
+      notify(isEn ? "Employee invitation sent" : "تم إرسال دعوة الموظف");
+    } catch (err: any) {
+      setError(err?.message || (isEn ? "Could not add employee." : "تعذر إضافة الموظف."));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     loadUsersAndLogs();
@@ -22,6 +43,36 @@ export default function UsersLogsManager() {
     <div className="two-col">
       <div className="panel form-stack">
         <h3>{isEn ? "Users & Roles" : "المستخدمون والصلاحيات"}</h3>
+        {isSupabase && isAdmin && (
+          <form className="form-stack" onSubmit={handleAddEmployee}>
+            <h4>{isEn ? "Add Employee" : "إضافة موظف"}</h4>
+            {error && <p className="notice err">{error}</p>}
+            <label>
+              <span>{isEn ? "Full name" : "الاسم الكامل"}</span>
+              <input value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+            </label>
+            <label>
+              <span>{isEn ? "Email" : "البريد الإلكتروني"}</span>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </label>
+            <label>
+              <span>{isEn ? "Role" : "الصلاحية"}</span>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value as Exclude<UserRole, "customer">)}
+              >
+                <option value="support">{isEn ? "Support" : "دعم فني"}</option>
+                <option value="content_manager">{isEn ? "Content Manager" : "مدير محتوى"}</option>
+                <option value="admin">{isEn ? "Admin" : "مدير عام"}</option>
+              </select>
+            </label>
+            <button className="btn" type="submit" disabled={busy}>
+              {busy
+                ? (isEn ? "Sending…" : "جارٍ الإرسال…")
+                : (isEn ? "Send invitation" : "إرسال دعوة")}
+            </button>
+          </form>
+        )}
         {!isSupabase ? (
           <p className="muted-sm">
             {isEn
