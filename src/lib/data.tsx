@@ -385,11 +385,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     setError(null);
     try {
-      if (supabase) {
-        await supabase.rpc("expire_unpaid_orders", {
-          p_minutes: settings.unpaidOrderExpireMinutes ?? 30,
-        });
-      }
       await loadProfile();
       const [catsRes, brandsRes, prodsRes, couponsRes, reviewsRes, settingsRes] = await Promise.all([
         supabase.from("categories").select("id,slug,name,name_en,icon,image_url,sort_order").order("sort_order"),
