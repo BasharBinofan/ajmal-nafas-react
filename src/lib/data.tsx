@@ -271,7 +271,7 @@ export const useData = () => useContext(DataCtx);
 export function DataProvider({ children }: { children: ReactNode }) {
   const { lang, t, trText, prodName } = useI18n();
   const isSupabase = Boolean(supabase);
-  const rawPaymentProvider = (import.meta.env.VITE_PAYMENT_PROVIDER as string | undefined) || "none";
+  const rawPaymentProvider = (import.meta.env.VITE_PAYMENT_PROVIDER as string | undefined) || "moyasar";
   const paymentProvider =
     rawPaymentProvider.includes(",")
       ? "both"
