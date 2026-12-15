@@ -46,6 +46,9 @@ export default function Checkout() {
     ...settings.paymentMethods,
   ];
   const [paymentMethod, setPaymentMethod] = useState(paymentOptions[0] || "الدفع عند الاستلام");
+  const [paymentGateway, setPaymentGateway] = useState<"moyasar" | "tap">(
+    paymentProvider === "tap" ? "tap" : "moyasar"
+  );
 
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
@@ -198,9 +201,11 @@ export default function Checkout() {
       } catch {}
 
       if (isOnlineSelected) {
-        if (isSupabase && (paymentProvider === "tap" || paymentProvider === "moyasar")) {
-          const callback = `${window.location.origin}/payment/callback?orderId=${encodeURIComponent(created.id)}&provider=${encodeURIComponent(paymentProvider)}`;
-          const session = await createOnlinePayment(created.id, paymentProvider, callback);
+        const selectedProvider =
+          paymentProvider === "both" ? paymentGateway : paymentProvider;
+        if (isSupabase && (selectedProvider === "tap" || selectedProvider === "moyasar")) {
+          const callback = `${window.location.origin}/payment/callback?orderId=${encodeURIComponent(created.id)}&provider=${encodeURIComponent(selectedProvider)}`;
+          const session = await createOnlinePayment(created.id, selectedProvider, callback);
           if (session.url) {
             clearCart();
             window.location.href = session.url;
@@ -328,6 +333,28 @@ export default function Checkout() {
                   <span>{trText(opt, opt === settings.onlinePaymentLabel ? settings.onlinePaymentLabelEn : undefined)}</span>
                 </label>
               ))}
+              {isOnlineSelected && paymentProvider === "both" && (
+                <div className="form-grid" role="radiogroup" aria-label={lang === "en" ? "Payment gateway" : "بوابة الدفع"}>
+                  <label className={`pay-option${paymentGateway === "moyasar" ? " on" : ""}`}>
+                    <input
+                      type="radio"
+                      name="paymentGateway"
+                      checked={paymentGateway === "moyasar"}
+                      onChange={() => setPaymentGateway("moyasar")}
+                    />
+                    Moyasar
+                  </label>
+                  <label className={`pay-option${paymentGateway === "tap" ? " on" : ""}`}>
+                    <input
+                      type="radio"
+                      name="paymentGateway"
+                      checked={paymentGateway === "tap"}
+                      onChange={() => setPaymentGateway("tap")}
+                    />
+                    Tap
+                  </label>
+                </div>
+              )}
             </div>
 
             {delivery && (

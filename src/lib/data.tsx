@@ -271,7 +271,11 @@ export const useData = () => useContext(DataCtx);
 export function DataProvider({ children }: { children: ReactNode }) {
   const { lang, t, trText, prodName } = useI18n();
   const isSupabase = Boolean(supabase);
-  const paymentProvider = (import.meta.env.VITE_PAYMENT_PROVIDER as string | undefined) || "none";
+  const rawPaymentProvider = (import.meta.env.VITE_PAYMENT_PROVIDER as string | undefined) || "none";
+  const paymentProvider =
+    rawPaymentProvider.includes(",")
+      ? "both"
+      : rawPaymentProvider.trim();
   const moyasarKey = (import.meta.env.VITE_MOYASAR_PUBLISHABLE_KEY as string | undefined) || "";
 
   const [loading, setLoading] = useState(true);

@@ -44,12 +44,6 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Authentication required" }), {
-        status: 401,
-        headers: { ...headers, "Content-Type": "application/json" },
-      });
-    }
     const { provider, paymentId, orderId } = await req.json();
     if (!provider || !paymentId || !orderId) {
       return new Response(JSON.stringify({ error: "Missing required fields" }), {
@@ -61,22 +55,21 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const jwt = authHeader.slice("Bearer ".length);
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: `Bearer ${jwt}` } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data: { user }, error: authError } = await userClient.auth.getUser(jwt);
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Authentication required" }), {
-        status: 401,
-        headers: { ...headers, "Content-Type": "application/json" },
+    let userId: string | null = null;
+    if (authHeader?.startsWith("Bearer ")) {
+      const jwt = authHeader.slice("Bearer ".length);
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: `Bearer ${jwt}` } },
+        auth: { persistSession: false, autoRefreshToken: false },
       });
+      const { data: authData } = await userClient.auth.getUser(jwt);
+      userId = authData.user?.id ?? null;
     }
 
     const adminClient = createClient(supabaseUrl, serviceRole);
+    const clientId = userId || (req.headers.get("x-forwarded-for") || "guest").split(",")[0].trim();
     const { data: allowed } = await adminClient.rpc("consume_rate_limit", {
-      p_key: `payment-verify:${user.id}`,
+      p_key: `payment-verify:${clientId}`,
       p_limit: 20,
       p_window_seconds: 60,
     });
@@ -99,7 +92,7 @@ Deno.serve(async (req) => {
         headers: { ...headers, "Content-Type": "application/json" },
       });
     }
-    if (order.user_id !== user.id) {
+    if (order.user_id && order.user_id !== userId) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
         headers: { ...headers, "Content-Type": "application/json" },
