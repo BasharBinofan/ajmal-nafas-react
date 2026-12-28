@@ -25,7 +25,7 @@ import AdminProfileSettings from "../components/admin/AdminProfileSettings";
 import { useData } from "../lib/data";
 import { useI18n } from "../lib/i18n";
 import { useStore } from "../lib/store";
-import { ThemeName } from "../lib/types";
+import { ThemeName, UserRole } from "../lib/types";
 
 type Tab = "overview" | "products" | "catalog" | "coupons" | "site" | "inbox" | "users" | "profile";
 
@@ -165,6 +165,14 @@ export default function Admin() {
   ];
 
   const activeNav = navItems.find((n) => n.id === tab);
+  const roleLabels: Record<UserRole, string> = isEn
+    ? { customer: "Customer", admin: "Administrator", content_manager: "Content Manager", support: "Support" }
+    : { customer: "عميل", admin: "مدير عام", content_manager: "مدير محتوى", support: "دعم فني" };
+  const accountLabel = isSupabase
+    ? [profile?.full_name || profile?.email || "Supabase Cloud", profile ? roleLabels[profile.role] : ""]
+        .filter(Boolean)
+        .join(" · ")
+    : isEn ? "Local Mode" : "الوضع المحلي";
 
   return (
     <div className="admin-shell">
@@ -289,7 +297,7 @@ export default function Admin() {
               </button>
             )}
             <span className="badge">
-              {isSupabase ? (profile?.full_name || profile?.email || "Supabase Cloud") : isEn ? "Local Mode" : "الوضع المحلي"}
+              {accountLabel}
             </span>
             <a className="btn ghost" href="/" target="_blank" rel="noreferrer">
               <IconExternal size={15} />
