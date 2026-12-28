@@ -289,7 +289,7 @@ export default function Admin() {
               </button>
             )}
             <span className="badge">
-              {isSupabase ? (profile?.email || "Supabase Cloud") : isEn ? "Local Mode" : "الوضع المحلي"}
+              {isSupabase ? (profile?.full_name || profile?.email || "Supabase Cloud") : isEn ? "Local Mode" : "الوضع المحلي"}
             </span>
             <a className="btn ghost" href="/" target="_blank" rel="noreferrer">
               <IconExternal size={15} />
