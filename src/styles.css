@@ -646,6 +646,15 @@ footer li a:hover{color:var(--accent)}
 .admin-topbar h1{font-size:clamp(1.35rem,2.6vw,1.85rem)}
 .admin-mobile-toggle{display:none}
 .admin-alerts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.admin-identity{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.admin-identity-name,.admin-role-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.admin-identity-name{max-width:220px;color:var(--ink);background:var(--surface)}
+.admin-identity-name>span{overflow:hidden;text-overflow:ellipsis}
+.admin-role-chip{border-color:transparent}
+.admin-role-chip.role-admin{color:#8a5a00;background:#fff2cc;border-color:#f0d98f}
+.admin-role-chip.role-content_manager{color:#176b4a;background:#dcf5e8;border-color:#b9e8d0}
+.admin-role-chip.role-support{color:#4d45a1;background:#e9e7ff;border-color:#cecaff}
+.admin-role-chip.role-customer{color:#4b5563;background:#eef0f3;border-color:#d8dce2}
 
 .admin-toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
 .admin-toolbar input{flex:1;max-width:340px;background:var(--surface)}

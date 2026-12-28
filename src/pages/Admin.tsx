@@ -168,11 +168,6 @@ export default function Admin() {
   const roleLabels: Record<UserRole, string> = isEn
     ? { customer: "Customer", admin: "Administrator", content_manager: "Content Manager", support: "Support" }
     : { customer: "عميل", admin: "مدير عام", content_manager: "مدير محتوى", support: "دعم فني" };
-  const accountLabel = isSupabase
-    ? [profile?.full_name || profile?.email || "Supabase Cloud", profile ? roleLabels[profile.role] : ""]
-        .filter(Boolean)
-        .join(" · ")
-    : isEn ? "Local Mode" : "الوضع المحلي";
 
   return (
     <div className="admin-shell">
@@ -296,9 +291,21 @@ export default function Admin() {
                 {t("low_stock_alert", { n: lowStockCount })}
               </button>
             )}
-            <span className="badge">
-              {accountLabel}
-            </span>
+            <div className="admin-identity">
+              <span className="admin-identity-name" title={profile?.email || undefined}>
+                <IconUser size={15} />
+                <span>
+                  {isSupabase
+                    ? (profile?.full_name || profile?.email || "Supabase Cloud")
+                    : isEn ? "Local Mode" : "الوضع المحلي"}
+                </span>
+              </span>
+              {isSupabase && profile && (
+                <span className={`admin-role-chip role-${profile.role}`}>
+                  {roleLabels[profile.role]}
+                </span>
+              )}
+            </div>
             <a className="btn ghost" href="/" target="_blank" rel="noreferrer">
               <IconExternal size={15} />
               <span>{t("open_store_tab")}</span>
