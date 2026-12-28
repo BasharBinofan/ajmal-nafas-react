@@ -53,8 +53,33 @@ export default function Layout() {
     else if (path === "/contact") section = t("nav_contact");
     else if (path === "/account") section = t("account");
     else if (path.startsWith("/payment/")) section = t("checkout_title");
-    document.title = `${store} | ${section}`;
+    document.title = path === "/" && settings.seoTitle?.trim()
+      ? settings.seoTitle.trim()
+      : `${store} | ${section}`;
   }, [loc.pathname, lang, settings.storeName, settings.storeNameEn, t, trText]);
+
+  useEffect(() => {
+    if (loc.pathname.startsWith("/products/")) return;
+    const ensureMeta = (selector: string, attribute: "name" | "property", key: string) => {
+      let element = document.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = document.createElement("meta");
+        element.setAttribute(attribute, key);
+        document.head.appendChild(element);
+      }
+      return element;
+    };
+    const description = settings.seoDescription?.trim();
+    if (description) {
+      ensureMeta('meta[name="description"]', "name", "description").content = description;
+      ensureMeta('meta[property="og:description"]', "property", "og:description").content = description;
+      ensureMeta('meta[name="twitter:description"]', "name", "twitter:description").content = description;
+    }
+    if (settings.seoImage?.trim()) {
+      ensureMeta('meta[property="og:image"]', "property", "og:image").content = settings.seoImage.trim();
+      ensureMeta('meta[name="twitter:image"]', "name", "twitter:image").content = settings.seoImage.trim();
+    }
+  }, [loc.pathname, settings.seoDescription, settings.seoImage]);
 
   useEffect(() => {
     setOpen(false);

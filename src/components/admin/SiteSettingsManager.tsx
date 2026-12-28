@@ -6,7 +6,7 @@ import { uploadSiteImage } from "../../lib/imageUpload";
 import { useStore } from "../../lib/store";
 import { SiteSettings, ThemeName } from "../../lib/types";
 
-type SettingsTab = "identity" | "home" | "commerce" | "policies";
+type SettingsTab = "identity" | "seo" | "home" | "commerce" | "policies";
 
 export default function SiteSettingsManager() {
   const { settings, saveSettings, exportBackup, importBackup } = useData();
@@ -106,6 +106,7 @@ export default function SiteSettingsManager() {
 
   const tabs: { id: SettingsTab; label: string }[] = [
     { id: "identity", label: isEn ? "Brand & Theme" : "الهوية والمظهر" },
+    { id: "seo", label: isEn ? "SEO & Social Preview" : "الظهور في البحث والمشاركة" },
     { id: "home", label: isEn ? "Home Sections & FAQ" : "الصفحة الرئيسية" },
     { id: "commerce", label: isEn ? "Shipping, Pay & Contact" : "الشحن والدفع والتواصل" },
     { id: "policies", label: isEn ? "Policies & Backup" : "السياسات والنسخ الاحتياطي" },
@@ -314,6 +315,49 @@ export default function SiteSettingsManager() {
                 </label>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {subTab === "seo" && (
+        <div className="panel form-stack">
+          <h3>{isEn ? "Search & Social Preview" : "إعدادات محركات البحث ومشاركة الروابط"}</h3>
+          <p className="muted-sm">
+            {isEn
+              ? "These details are used as the default title and description in browser tabs and link previews."
+              : "تُستخدم هذه البيانات كعنوان ووصف افتراضيين في تبويب المتصفح ومعاينة روابط الموقع."}
+          </p>
+          <div className="form-grid">
+            <label>
+              <span>{isEn ? "SEO title" : "عنوان الموقع لمحركات البحث"}</span>
+              <input
+                maxLength={70}
+                value={form.seoTitle ?? ""}
+                onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
+                placeholder={form.storeName}
+              />
+              <small className="muted-sm">{(form.seoTitle ?? "").length}/70</small>
+            </label>
+            <label>
+              <span>{isEn ? "SEO description" : "وصف الموقع لمحركات البحث"}</span>
+              <textarea
+                rows={3}
+                maxLength={180}
+                value={form.seoDescription ?? ""}
+                onChange={(e) => setForm({ ...form, seoDescription: e.target.value })}
+                placeholder={form.tagline}
+              />
+              <small className="muted-sm">{(form.seoDescription ?? "").length}/180</small>
+            </label>
+            <label>
+              <span>{isEn ? "Social share image URL" : "رابط صورة معاينة المشاركة"}</span>
+              <input
+                type="url"
+                value={form.seoImage ?? ""}
+                onChange={(e) => setForm({ ...form, seoImage: e.target.value })}
+                placeholder="https://..."
+              />
+            </label>
           </div>
         </div>
       )}

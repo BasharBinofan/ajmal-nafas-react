@@ -87,6 +87,9 @@ export type SiteSettings = {
   customColors: CustomColors;
   currency: string;
   currencyEn?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoImage?: string;
   announcementEnabled: boolean;
   announcementText: string;
   announcementTextEn?: string;
