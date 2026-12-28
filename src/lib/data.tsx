@@ -233,6 +233,7 @@ export type DataContextType = {
   signUp: (email: string, password: string, fullName: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateOwnProfileName: (fullName: string) => Promise<void>;
+  changeOwnPassword: (currentPassword: string, newPassword: string) => Promise<void>;
   loadMyOrders: () => Promise<void>;
   saveProduct: (product: Omit<Product, "id"> & { id?: string }) => Promise<void>;
   quickPatchProduct: (id: string, patch: Partial<Pick<Product, "published" | "available" | "featured">>) => Promise<void>;
@@ -511,6 +512,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const { error: err } = await supabase.from("profiles").update({ full_name: fullName }).eq("id", profile.id);
     if (err) throw err;
     setProfile({ ...profile, full_name: fullName });
+  };
+
+  const changeOwnPassword = async (currentPassword: string, newPassword: string) => {
+    if (!supabase || !profile?.email) throw new Error("تعذر التحقق من الحساب.");
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email: profile.email,
+      password: currentPassword,
+    });
+    if (authError) throw new Error("كلمة المرور الحالية غير صحيحة.");
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+    await recordLog("تغيير كلمة مرور الحساب");
   };
 
   const loadMyOrders = useCallback(async () => {
@@ -1292,6 +1305,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         signUp,
         signOut,
         updateOwnProfileName,
+        changeOwnPassword,
         loadMyOrders,
         saveProduct,
         quickPatchProduct,

@@ -12,6 +12,7 @@ import {
   IconSettings,
   IconTag,
   IconUsers,
+  IconUser,
 } from "../components/Icons";
 import CatalogManager from "../components/admin/CatalogManager";
 import CouponsManager from "../components/admin/CouponsManager";
@@ -20,12 +21,13 @@ import OverviewDashboard from "../components/admin/OverviewDashboard";
 import ProductsManager from "../components/admin/ProductsManager";
 import SiteSettingsManager from "../components/admin/SiteSettingsManager";
 import UsersLogsManager from "../components/admin/UsersLogsManager";
+import AdminProfileSettings from "../components/admin/AdminProfileSettings";
 import { useData } from "../lib/data";
 import { useI18n } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { ThemeName } from "../lib/types";
 
-type Tab = "overview" | "products" | "catalog" | "coupons" | "site" | "inbox" | "users";
+type Tab = "overview" | "products" | "catalog" | "coupons" | "site" | "inbox" | "users" | "profile";
 
 export default function Admin() {
   const {
@@ -153,6 +155,7 @@ export default function Admin() {
     { id: "site", label: t("tab_site"), icon: <IconSettings size={17} /> },
     { id: "inbox", label: isEn ? "Orders & Messages" : "الطلبات والرسائل", icon: <IconInbox size={17} />, badge: inboxTotal },
     { id: "users", label: t("tab_users"), icon: <IconUsers size={17} /> },
+    { id: "profile", label: isEn ? "My account & security" : "حسابي والأمان", icon: <IconUser size={17} /> },
   ];
 
   const themeOptions: { key: ThemeName; label: string }[] = [
@@ -319,6 +322,7 @@ export default function Admin() {
         {tab === "site" && <SiteSettingsManager />}
         {tab === "inbox" && <InboxManager />}
         {tab === "users" && <UsersLogsManager />}
+        {tab === "profile" && <AdminProfileSettings />}
       </main>
 
       {toast && (
