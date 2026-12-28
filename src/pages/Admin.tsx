@@ -53,6 +53,7 @@ export default function Admin() {
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [adminVerifiedThisVisit, setAdminVerifiedThisVisit] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authErr, setAuthErr] = useState<string | null>(null);
 
@@ -65,7 +66,9 @@ export default function Admin() {
     setAuthErr(null);
     setAuthBusy(true);
     try {
-      await signIn(email.trim(), password);
+      await signIn(email.trim() || profile?.email || "", password);
+      setPassword("");
+      setAdminVerifiedThisVisit(true);
     } catch (err: any) {
       setAuthErr(isEn ? "Sign-in failed. Check your credentials." : "فشل تسجيل الدخول. تحقق من بياناتك.");
     } finally {
@@ -73,7 +76,7 @@ export default function Admin() {
     }
   };
 
-  if (isSupabase && !profile) {
+  if (isSupabase && (!profile || !adminVerifiedThisVisit)) {
     return (
       <div className="admin-login-wrap">
         <form className="panel form-stack admin-login-card" onSubmit={handleAdminSignIn}>
@@ -84,11 +87,20 @@ export default function Admin() {
             </button>
           </div>
           <h1>{t("admin_signin_title")}</h1>
-          <p style={{ color: "var(--muted)" }}>{t("admin_signin_desc")}</p>
+          <p style={{ color: "var(--muted)" }}>
+            {profile
+              ? (isEn ? "Re-enter your password to access the admin panel." : "أعد إدخال كلمة المرور لفتح لوحة الإدارة.")
+              : t("admin_signin_desc")}
+          </p>
           {authErr && <p className="notice err">{authErr}</p>}
           <label>
             <span>{t("email")} *</span>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input
+              type="email"
+              value={email || profile?.email || ""}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
           </label>
           <label>
             <span>{t("password_label")} *</span>
