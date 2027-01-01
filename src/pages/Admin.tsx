@@ -34,6 +34,7 @@ export default function Admin() {
     isSupabase,
     profile,
     isStaff,
+    isAdmin,
     products,
     categories,
     coupons,
@@ -58,6 +59,12 @@ export default function Admin() {
   const [adminVerifiedThisVisit, setAdminVerifiedThisVisit] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authErr, setAuthErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profile?.role === "support" && tab !== "inbox" && tab !== "profile") {
+      setTab("inbox");
+    }
+  }, [profile?.role, tab]);
 
   useEffect(() => {
     document.title = `${t("admin_title")} | ${trText(settings.storeName, settings.storeNameEn)}`;
@@ -128,8 +135,8 @@ export default function Admin() {
           <h1>{isEn ? "Insufficient Permissions" : "صلاحيات غير كافية"}</h1>
           <p style={{ color: "var(--muted)" }}>
             {isEn
-              ? `Your current role (${profile?.role}) cannot access admin tools. Set role = 'admin' in profiles.`
-              : `حسابك الحالي (${profile?.role}) لا يملك صلاحية الإدارة. يجب تعيين role = 'admin' في جدول profiles.`}
+              ? `Your current role (${profile?.role}) cannot access admin tools. Ask the administrator to assign the appropriate role.`
+              : `حسابك الحالي (${profile?.role}) لا يملك صلاحية الإدارة. تواصل مع المدير العام لتحديد صلاحية مناسبة.`}
           </p>
           <div className="row">
             <button type="button" className="btn ghost" onClick={() => signOut()}>{t("sign_out")}</button>
@@ -157,6 +164,12 @@ export default function Admin() {
     { id: "users", label: t("tab_users"), icon: <IconUsers size={17} /> },
     { id: "profile", label: isEn ? "My account & security" : "حسابي والأمان", icon: <IconUser size={17} /> },
   ];
+  const canManageEmployees = isAdmin || profile?.role === "content_manager";
+  const visibleNavItems = navItems.filter((item) => {
+    if (item.id === "users") return canManageEmployees;
+    if (profile?.role === "support") return item.id === "inbox" || item.id === "profile";
+    return true;
+  });
 
   const themeOptions: { key: ThemeName; label: string }[] = [
     { key: "green", label: t("theme_green") },
@@ -164,7 +177,7 @@ export default function Admin() {
     { key: "light", label: t("theme_light") },
   ];
 
-  const activeNav = navItems.find((n) => n.id === tab);
+  const activeNav = visibleNavItems.find((n) => n.id === tab);
   const roleLabels: Record<UserRole, string> = isEn
     ? { customer: "Customer", admin: "Administrator", content_manager: "Content Manager", support: "Support" }
     : { customer: "عميل", admin: "مدير عام", content_manager: "مدير محتوى", support: "دعم فني" };
@@ -188,7 +201,7 @@ export default function Admin() {
         </div>
 
         <nav className="admin-nav" aria-label={t("admin_title")}>
-          {navItems.map((item) => (
+          {visibleNavItems.map((item) => (
             <button
               key={item.id}
               type="button"

@@ -694,6 +694,9 @@ footer li a:hover{color:var(--accent)}
 .table-acts .btn{padding:6px 14px;font-size:.83rem}
 .simple-list{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}
 .simple-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg-deep)}
+.simple-list li.employee-row{align-items:stretch;flex-direction:column}
+.employee-row-main,.employee-row-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.employee-row-actions select{min-width:145px}
 .inbox-list{display:flex;flex-direction:column;gap:12px}
 .order-items-mini{padding-inline-start:18px;color:var(--muted);font-size:.9rem}
 .bar-chart{display:flex;flex-direction:column;gap:10px}

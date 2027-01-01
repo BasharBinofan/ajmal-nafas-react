@@ -5,27 +5,68 @@ import { useStore } from "../../lib/store";
 import { UserRole } from "../../lib/types";
 
 export default function UsersLogsManager() {
-  const { isSupabase, isAdmin, profiles, logs, loadUsersAndLogs, updateUserRole, addEmployee } = useData();
+  const { isSupabase, isAdmin, profile, profiles, logs, loadUsersAndLogs, updateUserRole, addEmployee, setEmployeePassword } = useData();
   const { notify } = useStore();
   const { lang } = useI18n();
   const isEn = lang === "en";
+  const canManageEmployees = isAdmin || profile?.role === "content_manager";
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState<Exclude<UserRole, "customer">>("support");
+  const [employeePassword, setEmployeePasswordValue] = useState("");
+  const [confirmEmployeePassword, setConfirmEmployeePassword] = useState("");
+  const [passwordTarget, setPasswordTarget] = useState<string | null>(null);
+  const [resetPassword, setResetPassword] = useState("");
+  const [confirmResetPassword, setConfirmResetPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleAddEmployee = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (employeePassword.length < 12) {
+      setError(isEn ? "Password must be at least 12 characters." : "يجب ألا تقل كلمة المرور عن 12 حرفًا.");
+      return;
+    }
+    if (employeePassword !== confirmEmployeePassword) {
+      setError(isEn ? "Passwords do not match." : "كلمتا المرور غير متطابقتين.");
+      return;
+    }
     setBusy(true);
     try {
-      await addEmployee(email, fullName, role);
+      await addEmployee(email, fullName, role, employeePassword);
       setEmail("");
       setFullName("");
-      notify(isEn ? "Employee invitation sent" : "تم إرسال دعوة الموظف");
+      setEmployeePasswordValue("");
+      setConfirmEmployeePassword("");
+      notify(isEn ? "Employee account created" : "تم إنشاء حساب الموظف");
     } catch (err: any) {
       setError(err?.message || (isEn ? "Could not add employee." : "تعذر إضافة الموظف."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSetEmployeePassword = async (event: FormEvent, userId: string) => {
+    event.preventDefault();
+    setError(null);
+    if (resetPassword.length < 12) {
+      setError(isEn ? "Password must be at least 12 characters." : "يجب ألا تقل كلمة المرور عن 12 حرفًا.");
+      return;
+    }
+    if (resetPassword !== confirmResetPassword) {
+      setError(isEn ? "Passwords do not match." : "كلمتا المرور غير متطابقتين.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await setEmployeePassword(userId, resetPassword);
+      setPasswordTarget(null);
+      setResetPassword("");
+      setConfirmResetPassword("");
+      notify(isEn ? "Employee password changed" : "تم تغيير كلمة مرور الموظف");
+    } catch (err: any) {
+      setError(err?.message || (isEn ? "Could not change password." : "تعذر تغيير كلمة المرور."));
     } finally {
       setBusy(false);
     }
@@ -43,7 +84,7 @@ export default function UsersLogsManager() {
     <div className="two-col">
       <div className="panel form-stack">
         <h3>{isEn ? "Users & Roles" : "المستخدمون والصلاحيات"}</h3>
-        {isSupabase && isAdmin && (
+        {isSupabase && canManageEmployees && (
           <form className="form-stack" onSubmit={handleAddEmployee}>
             <h4>{isEn ? "Add Employee" : "إضافة موظف"}</h4>
             {error && <p className="notice err">{error}</p>}
@@ -63,13 +104,35 @@ export default function UsersLogsManager() {
               >
                 <option value="support">{isEn ? "Support" : "دعم فني"}</option>
                 <option value="content_manager">{isEn ? "Content Manager" : "مدير محتوى"}</option>
-                <option value="admin">{isEn ? "Admin" : "مدير عام"}</option>
+                {isAdmin && <option value="admin">{isEn ? "Admin" : "مدير عام"}</option>}
               </select>
+            </label>
+            <label>
+              <span>{isEn ? "Initial password (12+ characters)" : "كلمة المرور الأولية (12 حرفًا فأكثر)"}</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={employeePassword}
+                onChange={(e) => setEmployeePasswordValue(e.target.value)}
+                minLength={12}
+                required
+              />
+            </label>
+            <label>
+              <span>{isEn ? "Confirm initial password" : "تأكيد كلمة المرور الأولية"}</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={confirmEmployeePassword}
+                onChange={(e) => setConfirmEmployeePassword(e.target.value)}
+                minLength={12}
+                required
+              />
             </label>
             <button className="btn" type="submit" disabled={busy}>
               {busy
-                ? (isEn ? "Sending…" : "جارٍ الإرسال…")
-                : (isEn ? "Send invitation" : "إرسال دعوة")}
+                ? (isEn ? "Creating…" : "جارٍ الإنشاء…")
+                : (isEn ? "Create employee account" : "إنشاء حساب الموظف")}
             </button>
           </form>
         )}
@@ -84,23 +147,74 @@ export default function UsersLogsManager() {
         ) : (
           <ul className="simple-list">
             {profiles.map((u) => (
-              <li key={u.id}>
-                <div>
+              <li key={u.id} className="employee-row">
+                <div className="employee-row-main">
+                  <div>
                   <strong>{u.full_name || (isEn ? "Unnamed user" : "مستخدم بدون اسم")}</strong>
                   <div className="muted-sm">{u.id.slice(0, 8)}...</div>
+                  </div>
+                  <div className="employee-row-actions">
+                    <select
+                      value={u.role}
+                      disabled={!isAdmin}
+                      onChange={async (e) => {
+                        try {
+                          await updateUserRole(u.id, e.target.value as UserRole);
+                          notify(isEn ? "User role updated" : "تم تحديث صلاحية المستخدم");
+                        } catch {
+                          setError(isEn ? "Could not update user role." : "تعذر تحديث صلاحية المستخدم.");
+                        }
+                      }}
+                    >
+                      {(Object.keys(roleLabels) as UserRole[]).map((r) => (
+                        <option key={r} value={r}>{roleLabels[r]}</option>
+                      ))}
+                    </select>
+                    {u.id !== profile?.id && (isAdmin || ["support", "content_manager"].includes(u.role)) && (
+                      <button
+                        type="button"
+                        className="btn ghost"
+                        onClick={() => {
+                          setPasswordTarget(passwordTarget === u.id ? null : u.id);
+                          setResetPassword("");
+                          setConfirmResetPassword("");
+                          setError(null);
+                        }}
+                      >
+                        {isEn ? "Set password" : "تعيين كلمة مرور"}
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <select
-                  value={u.role}
-                  disabled={!isAdmin}
-                  onChange={async (e) => {
-                    await updateUserRole(u.id, e.target.value as UserRole);
-                    notify(isEn ? "User role updated" : "تم تحديث صلاحية المستخدم");
-                  }}
-                >
-                  {(Object.keys(roleLabels) as UserRole[]).map((r) => (
-                    <option key={r} value={r}>{roleLabels[r]}</option>
-                  ))}
-                </select>
+                {passwordTarget === u.id && canManageEmployees && (
+                  <form className="form-grid" onSubmit={(event) => handleSetEmployeePassword(event, u.id)}>
+                    <label>
+                      <span>{isEn ? "New password (12+ characters)" : "كلمة المرور الجديدة (12 حرفًا فأكثر)"}</span>
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        value={resetPassword}
+                        onChange={(event) => setResetPassword(event.target.value)}
+                        minLength={12}
+                        required
+                      />
+                    </label>
+                    <label>
+                      <span>{isEn ? "Confirm new password" : "تأكيد كلمة المرور الجديدة"}</span>
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        value={confirmResetPassword}
+                        onChange={(event) => setConfirmResetPassword(event.target.value)}
+                        minLength={12}
+                        required
+                      />
+                    </label>
+                    <button className="btn" type="submit" disabled={busy}>
+                      {isEn ? "Save password" : "حفظ كلمة المرور"}
+                    </button>
+                  </form>
+                )}
               </li>
             ))}
           </ul>

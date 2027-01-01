@@ -260,7 +260,8 @@ export type DataContextType = {
   loadAdminInbox: () => Promise<void>;
   loadUsersAndLogs: () => Promise<void>;
   updateUserRole: (userId: string, role: UserRole) => Promise<void>;
-  addEmployee: (email: string, fullName: string, role: Exclude<UserRole, "customer">) => Promise<void>;
+  addEmployee: (email: string, fullName: string, role: Exclude<UserRole, "customer">, password: string) => Promise<void>;
+  setEmployeePassword: (userId: string, password: string) => Promise<void>;
   exportBackup: () => BackupPayload;
   importBackup: (payload: BackupPayload) => Promise<void>;
   resetDemoData: () => void;
@@ -302,7 +303,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [logs, setLogs] = useState<ActivityLog[]>(() => (isSupabase ? [] : readLS(LS_KEYS.logs, [])));
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
-  const isStaff = !isSupabase || Boolean(profile && ["admin", "content_manager"].includes(profile.role));
+  const isStaff = !isSupabase || Boolean(profile && ["admin", "content_manager", "support"].includes(profile.role));
   const isAdmin = !isSupabase || profile?.role === "admin";
   const activeTheme: ThemeName =
     settings.visitorThemeSwitch && visitorThemeOverride ? visitorThemeOverride : settings.theme || "green";
@@ -1201,16 +1202,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const addEmployee = async (
     email: string,
     fullName: string,
-    role: Exclude<UserRole, "customer">
+    role: Exclude<UserRole, "customer">,
+    password: string
   ) => {
     if (!supabase) throw new Error("Employee management requires Supabase.");
     const { data, error } = await supabase.functions.invoke("create-employee", {
-      body: { email: email.trim(), fullName: fullName.trim(), role },
+      body: { action: "create", email: email.trim(), fullName: fullName.trim(), role, password },
     });
     if (error) throw new Error("تعذر إضافة الموظف.");
     if (data?.error) throw new Error(String(data.error));
     await loadUsersAndLogs();
     await recordLog("إضافة موظف", { email: email.trim(), role });
+  };
+
+  const setEmployeePassword = async (userId: string, password: string) => {
+    if (!supabase) throw new Error("Employee management requires Supabase.");
+    const { data, error } = await supabase.functions.invoke("create-employee", {
+      body: { action: "set_password", userId, password },
+    });
+    if (error) throw new Error("تعذر تغيير كلمة مرور الموظف.");
+    if (data?.error) throw new Error(String(data.error));
+    await recordLog("تغيير كلمة مرور موظف", { userId });
   };
 
   const exportBackup = (): BackupPayload => ({
@@ -1333,6 +1345,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         loadUsersAndLogs,
         updateUserRole,
         addEmployee,
+        setEmployeePassword,
         exportBackup,
         importBackup,
         resetDemoData,
