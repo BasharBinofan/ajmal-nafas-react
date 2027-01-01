@@ -1209,8 +1209,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.functions.invoke("create-employee", {
       body: { action: "create", email: email.trim(), fullName: fullName.trim(), role, password },
     });
-    if (error) throw new Error("تعذر إضافة الموظف.");
     if (data?.error) throw new Error(String(data.error));
+    if (error) throw new Error("لم يتم نشر دالة create-employee في Supabase أو حدثت مشكلة في الاتصال بها.");
     await loadUsersAndLogs();
     await recordLog("إضافة موظف", { email: email.trim(), role });
   };
@@ -1220,8 +1220,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.functions.invoke("create-employee", {
       body: { action: "set_password", userId, password },
     });
-    if (error) throw new Error("تعذر تغيير كلمة مرور الموظف.");
     if (data?.error) throw new Error(String(data.error));
+    if (error) throw new Error("لم يتم نشر دالة create-employee في Supabase أو حدثت مشكلة في الاتصال بها.");
     await recordLog("تغيير كلمة مرور موظف", { userId });
   };
 
